@@ -7,6 +7,7 @@
   "audiences": ["专精特新中小企业", "中小企业"],
   "requirements": [
     {"category": "主体资格", "metric": null, "threshold": null, "unit": null},
+    {"category": "经营年限", "metric": "从事细分市场时间", "threshold": 2.0, "unit": "年"},
     {"category": "规模门槛", "metric": "营业收入", "threshold": 5000.0, "unit": "万元"},
     {"category": "成长性", "metric": "营收年均增速", "threshold": 5.0, "unit": "%"},
     {"category": "研发投入", "metric": "研发费用占营业收入比重", "threshold": 3.0, "unit": "%"},

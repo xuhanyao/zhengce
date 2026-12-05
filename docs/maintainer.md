@@ -50,6 +50,20 @@ python tools/gh.py release --tag v0.1.1 --title "v0.1.1" --notes "修了什么"
 把首个 commit 的作者改到你名下、用 API 建公开仓库、设置 remote、推送。
 **不需要**先去 https://github.com/new 建空仓库。
 
+## 成果展示页
+
+线上地址：https://xuhanyao.github.io/zhengce/
+
+页面由 `site/template.html` + 仓库里的真实样例数据构建，不手写数字：
+
+```bash
+python tools/build_site.py     # 重新生成 docs/index.html
+python tools/gh.py sync -m "docs: 更新展示页"
+```
+
+`build_site.py` 会重跑一遍 drift 与 bench，所以页面上的指标永远和 CLI 输出一致。
+改了 `fixtures/` 或 `examples/` 之后必须重建一次，否则页面还是旧数据。
+
 ## 安全约束
 
 - token 只在 push 那一刻临时拼进 remote URL，push 结束（成功或失败）立刻还原，

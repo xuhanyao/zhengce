@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>zhengce · 政策文本转可溯源结构化数据</title>
+<meta name="description" content="把中文政策文件转成机器可读的申报条件：门槛、材料、时限、额度，每条结论都能指回原文位置。">
+<style>
+:root{
+  --paper:#FBF6EE; --card:#FFFDF8; --line:#E6DACA;
+  --ink:#3B322A; --ink-2:#6B5D50; --ink-3:#8B8178;
+  --terracotta:#C05F2C; --honey:#C99A3E; --olive:#7C8F4E; --coffee:#8A6B45;
+  --c1:#8A6B45; --c2:#B8892F; --c3:#C05F2C; --c4:#C97A33; --c5:#7C8F4E; --c6:#C99A3E; --c7:#8B8178;
+  --radius:3px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  font-size:15px; line-height:1.85;
+  background-image:radial-gradient(1200px 600px at 15% -10%, #F6E9D6 0%, rgba(251,246,238,0) 60%),
+                   radial-gradient(900px 500px at 95% 0%, #F0E7D2 0%, rgba(251,246,238,0) 55%);
+}
+.wrap{max-width:1180px; margin:0 auto; padding:0 24px}
+a{color:var(--terracotta); text-decoration:none; border-bottom:1px solid rgba(192,95,44,.35)}
+a:hover{background:rgba(192,95,44,.07)}
+
+/* ---------- header ---------- */
+header{padding:56px 0 26px}
+.brandline{display:flex; align-items:center; gap:10px; font-size:12.5px; color:var(--ink-3); letter-spacing:.08em}
+.mark{width:26px;height:26px;flex:none}
+.mark svg{display:block}
+h1{
+  font-family:Georgia,"Songti SC","SimSun",serif;
+  font-size:40px; line-height:1.25; margin:18px 0 10px; font-weight:600; letter-spacing:-.01em;
+}
+h1 span{color:var(--terracotta)}
+.lede{color:var(--ink-2); max-width:760px; margin:0 0 22px}
+.metrics{display:flex; flex-wrap:wrap; gap:10px; margin:22px 0 6px}
+.metric{
+  background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+  padding:10px 14px; min-width:132px;
+}
+.metric b{display:block; font-family:Georgia,serif; font-size:22px; line-height:1.3; color:var(--ink)}
+.metric small{color:var(--ink-3); font-size:12px}
+
+/* ---------- tabs ---------- */
+nav.tabs{
+  display:flex; flex-wrap:wrap; gap:6px; margin:26px 0 0; padding-bottom:0;
+  border-bottom:1px solid var(--line);
+}
+nav.tabs button{
+  appearance:none; background:transparent; border:0; border-bottom:2px solid transparent;
+  color:var(--ink-2); font:inherit; font-size:14.5px; padding:11px 16px; cursor:pointer;
+  border-radius:0;
+}
+nav.tabs button:hover{color:var(--ink); background:rgba(201,154,62,.08)}
+nav.tabs button[aria-selected="true"]{color:var(--terracotta); border-bottom-color:var(--terracotta); font-weight:600}
+
+section.panel{display:none; padding:34px 0 10px}
+section.panel.active{display:block}
+.panel-head{display:flex; align-items:baseline; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:4px}
+h2{font-family:Georgia,"Songti SC",serif; font-size:24px; margin:0; font-weight:600}
+.sub{color:var(--ink-3); font-size:13px; margin:2px 0 20px}
+
+/* ---------- extract ---------- */
+.split{display:grid; grid-template-columns:1.02fr 1fr; gap:22px; align-items:start}
+.doc-box{
+  background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+  padding:22px 24px; position:sticky; top:16px; max-height:min(74vh,720px); overflow:auto;
+}
+.doc-box h3,.res-box h3{font-size:13px; letter-spacing:.1em; color:var(--ink-3); margin:0 0 12px; font-weight:600}
+.doc-text{
+  white-space:pre-wrap; word-break:break-word; font-family:"Songti SC","SimSun",Georgia,serif;
+  font-size:14.5px; line-height:2.05; color:var(--ink);
+}
+mark{
+  background:transparent; color:inherit; padding:1px 1px; border-radius:2px; cursor:pointer;
+  border-bottom:1.5px solid; transition:background .12s ease;
+}
+mark:hover{background:rgba(201,154,62,.16)}
+mark.on{background:rgba(192,95,44,.16); box-shadow:0 0 0 2px rgba(192,95,44,.16)}
+
+.res-box{display:flex; flex-direction:column; gap:14px}
+.chips{display:flex; flex-wrap:wrap; gap:7px; margin-bottom:2px}
+.chip{
+  appearance:none; font:inherit; font-size:12.5px; cursor:pointer;
+  background:var(--card); border:1px solid var(--line); color:var(--ink-2);
+  padding:5px 11px; border-radius:999px;
+}
+.chip[aria-pressed="true"]{background:#F4E7D5; border-color:#DEC7A9; color:var(--ink); font-weight:600}
+
+.req{
+  background:var(--card); border:1px solid var(--line); border-left:3px solid var(--cat,var(--coffee));
+  border-radius:var(--radius); padding:13px 16px; cursor:pointer; position:relative;
+}
+.req:hover{border-color:#D8C4A8; border-left-color:var(--cat,var(--coffee))}
+.req.on{background:#FCF2E4; border-color:#DFC29E; border-left-color:var(--cat,var(--coffee))}
+.req-top{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:5px}
+.badge{
+  font-size:11.5px; letter-spacing:.04em; padding:2px 8px; border-radius:2px;
+  background:var(--catbg,#F1E7D9); color:var(--cat,var(--coffee)); font-weight:600;
+}
+.kv{font-size:17px; font-family:Georgia,"Songti SC",serif; color:var(--ink)}
+.kv em{font-style:normal; color:var(--terracotta); font-weight:600}
+.req p{margin:3px 0 0; font-size:13px; color:var(--ink-2); line-height:1.7}
+.req .src{font-size:11.5px; color:var(--ink-3); margin-top:6px}
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.mini{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:14px 16px}
+.mini h4{margin:0 0 8px; font-size:13px; letter-spacing:.06em; color:var(--ink-3); font-weight:600}
+.mini ul{margin:0; padding-left:18px}
+.mini li{font-size:13.5px; margin:3px 0; color:var(--ink-2)}
+.mini .big{font-family:Georgia,serif; font-size:20px; color:var(--terracotta)}
+.meta{font-size:12.5px; color:var(--ink-2); display:flex; flex-wrap:wrap; gap:6px 18px; margin-top:2px}
+.meta span b{font-weight:600; color:var(--ink)}
+
+/* ---------- drift ---------- */
+.drift-top{display:flex; flex-wrap:wrap; gap:12px; margin-bottom:18px}
+.pill{
+  background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+  padding:12px 16px; min-width:120px;
+}
+.pill b{font-family:Georgia,serif; font-size:24px; display:block; line-height:1.25}
+.pill small{color:var(--ink-3); font-size:12px}
+.pill.high b{color:var(--terracotta)} .pill.mid b{color:var(--honey)} .pill.low b{color:var(--ink-3)}
+.changes{display:flex; flex-direction:column; gap:9px}
+.ch{
+  display:grid; grid-template-columns:76px 1fr 26px 1fr; gap:12px; align-items:center;
+  background:var(--card); border:1px solid var(--line); border-left:3px solid var(--line);
+  border-radius:var(--radius); padding:12px 16px;
+}
+.ch.high{border-left-color:var(--terracotta)} .ch.medium{border-left-color:var(--honey)} .ch.low{border-left-color:#C9BFAF}
+.ch .tag{font-size:12px; font-weight:600; color:var(--ink-2)}
+.ch .tag small{display:block; font-weight:400; color:var(--ink-3); font-size:11px}
+.ch .before,.ch .after{font-size:13.5px; font-family:Georgia,"Songti SC",serif}
+.ch .before{color:var(--ink-3); text-decoration:line-through; text-decoration-color:rgba(139,129,120,.5)}
+.ch .after{color:var(--ink)}
+.ch .arrow{text-align:center; color:var(--ink-3); font-size:14px}
+.ch.medium .after{color:var(--coffee)} .ch.high .after{color:var(--terracotta)}
+.note{
+  margin-top:18px; padding:12px 16px; background:#F6EEDF; border-left:3px solid var(--honey);
+  font-size:13px; color:var(--ink-2); border-radius:2px;
+}
+
+/* ---------- bench ---------- */
+.bars{display:flex; flex-direction:column; gap:16px; margin:8px 0 6px}
+.bar-row{display:grid; grid-template-columns:180px 1fr 64px; gap:14px; align-items:center}
+.bar-row span{font-size:13px; color:var(--ink-2)}
+.track{height:9px; background:#EFE4D3; border-radius:999px; overflow:hidden}
+.fill{height:100%; border-radius:999px}
+.values{font-family:Georgia,serif; font-size:14px; text-align:right; color:var(--ink)}
+table{border-collapse:collapse; width:100%; margin-top:14px; font-size:13.5px}
+th,td{text-align:left; padding:8px 10px; border-bottom:1px solid var(--line)}
+th{color:var(--ink-3); font-weight:600; font-size:12px; letter-spacing:.05em}
+td.num{font-family:Georgia,serif}
+
+/* ---------- cli ---------- */
+pre{
+  background:#3B322A; color:#F7EFE2; padding:16px 18px; border-radius:var(--radius);
+  overflow:auto; font-size:13px; line-height:1.75; margin:0 0 14px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+pre .c{color:#BFAE92} pre .g{color:#C9D6A8} pre .o{color:#E9B98C}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; background:#F2E8D8; padding:1px 5px; border-radius:2px; font-size:.92em}
+
+/* ---------- footer ---------- */
+footer{border-top:1px solid var(--line); margin-top:36px; padding:22px 0 40px; color:var(--ink-3); font-size:12.5px; display:flex; flex-wrap:wrap; gap:8px 20px; justify-content:space-between}
+
+@media (max-width:900px){
+  .split{grid-template-columns:1fr}
+  .doc-box{position:static; max-height:none}
+  h1{font-size:30px}
+  .ch{grid-template-columns:1fr; gap:4px}
+  .ch .arrow{display:none}
+  .bar-row{grid-template-columns:120px 1fr 56px}
+  .grid2{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="brandline">
+    <span class="mark" aria-hidden="true">
+      <svg viewBox="0 0 32 32" width="26" height="26">
+        <line x1="6" y1="24" x2="16" y2="10" stroke="#C99A3E" stroke-width="1.6"/>
+        <line x1="16" y1="10" x2="26" y2="20" stroke="#C05F2C" stroke-width="1.6"/>
+        <line x1="6" y1="24" x2="26" y2="20" stroke="#7C8F4E" stroke-width="1.6"/>
+        <circle cx="6" cy="24" r="3.2" fill="#C99A3E"/>
+        <circle cx="16" cy="10" r="3.2" fill="#C05F2C"/>
+        <circle cx="26" cy="20" r="3.2" fill="#7C8F4E"/>
+      </svg>
+    </span>
+    <span>zhengce&nbsp;·&nbsp;v0.1.0&nbsp;·&nbsp;Apache-2.0&nbsp;·&nbsp;零依赖</span>
+  </div>
+
+  <h1>政策文件 → <span>可溯源</span>的申报条件</h1>
+  <p class="lede">
+    读一份政策原文，输出机器可读的结构化数据：谁能报、卡哪几条门槛、要交什么材料、什么时候截止、能拿多少钱。
+    每一条结论都带原文的字符区间，点一下就能回到那句话核对。
+  </p>
+
+  <div class="metrics" id="metrics"></div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="成果模块">
+  <button role="tab" id="tab-extract" aria-controls="p-extract" aria-selected="true">① 结构化抽取</button>
+  <button role="tab" id="tab-drift" aria-controls="p-drift" aria-selected="false">② 版本漂移</button>
+  <button role="tab" id="tab-bench" aria-controls="p-bench" aria-selected="false">③ 评测基线</button>
+  <button role="tab" id="tab-cli" aria-controls="p-cli" aria-selected="false">④ 怎么用</button>
+</nav>
+
+<main>
+<!-- ============ 1 extract ============ -->
+<section class="panel active" id="p-extract" role="tabpanel" aria-labelledby="tab-extract">
+  <div class="panel-head">
+    <h2>一份真实结构的政策，抽出来长什么样</h2>
+    <span class="sub" style="margin:0">样例为合成文本，地名统一写作「示例市」</span>
+  </div>
+  <p class="sub">左边是原文，带颜色的句子是被识别出的条款。点任意一张卡片，左边会跳到对应原句；点原文里的颜色句，右边会跳到对应卡片。</p>
+
+  <div class="split">
+    <div class="doc-box">
+      <h3>政策原文</h3>
+      <div class="doc-text" id="doc-text"></div>
+    </div>
+
+    <div class="res-box">
+      <div class="chips" id="chips"></div>
+      <div id="reqs"></div>
+      <div class="grid2">
+        <div class="mini">
+          <h4>材料清单</h4>
+          <ul id="materials"></ul>
+        </div>
+        <div class="mini">
+          <h4>时间节点与额度</h4>
+          <div id="facts"></div>
+        </div>
+      </div>
+      <div class="mini">
+        <h4>文件元信息</h4>
+        <div class="meta" id="meta"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2 drift ============ -->
+<section class="panel" id="p-drift" role="tabpanel" aria-labelledby="tab-drift">
+  <h2>同一项政策，今年比去年难了多少</h2>
+  <p class="sub">申报人不关心政策写了什么，只关心门槛往哪边动了。这是两版原文自动比对的结果，未经人工修改。</p>
+
+  <div class="drift-top" id="drift-pills"></div>
+  <div class="changes" id="changes"></div>
+
+  <div class="note" id="drift-note"></div>
+</section>
+
+<!-- ============ 3 bench ============ -->
+<section class="panel" id="p-bench" role="tabpanel" aria-labelledby="tab-bench">
+  <h2>评测基线：先量出来，再谈好不好</h2>
+  <p class="sub">规则通道在两组样例上的表现。指标只用来防回归，不代表真实政策分布。</p>
+
+  <div class="bars" id="bars"></div>
+  <table id="bench-table">
+    <thead><tr><th>样例组</th><th>样例数</th><th>Precision</th><th>Recall</th><th>F1</th><th>可溯源</th></tr></thead>
+    <tbody id="bench-body"></tbody>
+  </table>
+
+  <div class="note">
+    这些样例是合成的，规模只有 4 份，命名统一用「示例市」。clean 组为规范文本，hard 组刻意加入复合句、①②③枚举、非标准截止表述。
+    hard 组比 clean 组低 8 个百分点，正好说明规则通道的退化起点在哪。hard 组只有 1 份样例，单项类别指标波动大，因此只报总体 Precision / Recall / F1。
+    真实红头文件请走 <code>--engine llm</code>。
+  </div>
+</section>
+
+<!-- ============ 4 cli ============ -->
+<section class="panel" id="p-cli" role="tabpanel" aria-labelledby="tab-cli">
+  <h2>三个命令，没有服务端</h2>
+  <p class="sub">纯 Python 标准库实现，clone 下来直接跑，不需要装依赖、不需要联网、不需要 API key。</p>
+
+  <pre><span class="c"># 抽取单份政策，输出 JSON</span>
+python -m zhengce extract 政策.docx --engine rule -o out.json
+
+<span class="c"># 两版政策比对，风险等级为高时退出码 2（可卡在发布流程里）</span>
+python -m zhengce drift 旧版.docx 新版.docx --engine rule --fail-on-high
+
+<span class="c"># 跑评测集，F1 低于门槛就失败</span>
+python -m zhengce bench --engine rule --min-f1 0.90</pre>
+
+  <pre><span class="c">$ python -m zhengce extract fixtures/zjtx-2026.txt --engine rule --format md</span>
+<span class="g">[ok]</span> 7 条条件 / 6 项材料 / 1 个节点 / 可溯源 100%</pre>
+
+  <p class="sub" style="margin-top:16px">
+    要处理非标准表述（复合句、表格里的条件、跨段落引用），加 <code>--engine llm</code>：
+    走 xAI Grok / NVIDIA NIM / Gemini / Ollama，任一通道可用即自动选用，全挂则退回规则通道。
+    模型返回的每条结论都必须带原文引文，由代码自己做字符级定位——定位不上的会被标为不可溯源并降低置信度，不会混进结果里。
+  </p>
+</section>
+</main>
+
+<footer>
+  <span>开源项目 · Apache-2.0 · 不含任何真实政策原文与企业数据</span>
+  <span id="repo-link"></span>
+</footer>
+</div>
+
+<script>
+const DATA = {"text":"示例市工业和信息化局关于组织开展2026年度专精特新中小企业认定工作的通知\n\n示例工信企〔2026〕18号\n\n各区工业和信息化主管部门、各有关企业：\n\n根据《示例市促进中小企业专精特新发展若干措施》，现组织开展2026年度专精特新中小企业认定工作。有关事项通知如下：\n\n一、申报对象\n\n在本市注册登记、具有独立法人资格的中小企业。\n\n二、申报条件\n\n（一）从事特定细分市场时间达到2年以上。\n\n（二）上年度营业收入不低于5000万元。\n\n（三）近两年营收年均增速不低于5%。\n\n（四）近两年研发费用占营业收入比重不低于3%。\n\n（五）拥有与主导产品相关的有效发明专利2件以上。\n\n（六）企业未被列入经营异常名录，近三年无重大安全、质量、环保事故。\n\n三、申报材料\n\n（一）专精特新中小企业认定申请书（一式三份）。\n\n（二）营业执照复印件。\n\n（三）上年度经审计的财务报告。\n\n（四）研发费用专项审计报告。\n\n（五）有效发明专利证书复印件。\n\n（六）企业信用承诺书。\n\n四、申报程序\n\n企业登录示例市企业服务云平台填报，于2026年12月20日前将纸质材料报送至所在区工业和信息化主管部门。\n\n五、支持措施\n\n对首次认定的专精特新中小企业，给予最高50万元一次性奖励。\n\n示例市工业和信息化局\n\n2026年11月28日\n","doc":{"doc_id":"zjtx-2026","title":"示例市工业和信息化局关于组织开展2026年度专精特新中小企业认定工作的通知","level":"市级","region":"示例市","issuer":"示例市工业和信息化局","doc_number":"〔2026〕18号","publish_date":"2026-11-28","effective_date":null,"source_url":null,"engine":"rule","audiences":[{"name":"专精特新中小企业","span":{"start":22,"end":30,"text":"专精特新中小企业"}},{"name":"中小企业","span":{"start":26,"end":30,"text":"中小企业"}}],"requirements":[{"category":"主体资格","text":"在本市注册登记、具有独立法人资格的中小企业","metric":null,"op":null,"threshold":null,"unit":null,"period":null,"span":{"start":143,"end":164,"text":"在本市注册登记、具有独立法人资格的中小企业"}},{"category":"经营年限","text":"（一）从事特定细分市场时间达到2年以上","metric":"从事细分市场时间","op":">=","threshold":2.0,"unit":"年","period":null,"span":{"start":175,"end":194,"text":"（一）从事特定细分市场时间达到2年以上"}},{"category":"规模门槛","text":"（二）上年度营业收入不低于5000万元","metric":"营业收入","op":">=","threshold":5000.0,"unit":"万元","period":"上年度","span":{"start":197,"end":216,"text":"（二）上年度营业收入不低于5000万元"}},{"category":"成长性","text":"（三）近两年营收年均增速不低于5%","metric":"营收年均增速","op":">=","threshold":5.0,"unit":"%","period":"近两年","span":{"start":219,"end":236,"text":"（三）近两年营收年均增速不低于5%"}},{"category":"研发投入","text":"（四）近两年研发费用占营业收入比重不低于3%","metric":"研发费用占营业收入比重","op":">=","threshold":3.0,"unit":"%","period":"近两年","span":{"start":239,"end":261,"text":"（四）近两年研发费用占营业收入比重不低于3%"}},{"category":"知识产权","text":"（五）拥有与主导产品相关的有效发明专利2件以上","metric":"发明专利","op":">=","threshold":2.0,"unit":"件","period":null,"span":{"start":264,"end":287,"text":"（五）拥有与主导产品相关的有效发明专利2件以上"}},{"category":"信用合规","text":"（六）企业未被列入经营异常名录，近三年无重大安全、质量、环保事故","metric":null,"op":null,"threshold":null,"unit":null,"period":"近三年","span":{"start":290,"end":322,"text":"（六）企业未被列入经营异常名录，近三年无重大安全、质量、环保事故"}}],"materials":[{"name":"专精特新中小企业认定申请书","required":true,"copies":3,"span":{"start":336,"end":355,"text":"专精特新中小企业认定申请书（一式三份）"}},{"name":"营业执照复印件","required":true,"copies":null,"span":{"start":361,"end":368,"text":"营业执照复印件"}},{"name":"上年度经审计的财务报告","required":true,"copies":null,"span":{"start":374,"end":385,"text":"上年度经审计的财务报告"}},{"name":"研发费用专项审计报告","required":true,"copies":null,"span":{"start":391,"end":401,"text":"研发费用专项审计报告"}},{"name":"有效发明专利证书复印件","required":true,"copies":null,"span":{"start":407,"end":418,"text":"有效发明专利证书复印件"}},{"name":"企业信用承诺书","required":true,"copies":null,"span":{"start":424,"end":431,"text":"企业信用承诺书"}}],"deadlines":[{"kind":"申报截止","date":"2026-12-20","raw":"2026年12月20日前","span":{"start":460,"end":472,"text":"2026年12月20日前"}}],"amounts":[{"kind":"奖励","value":50.0,"unit":"万元","is_cap":true,"span":{"start":523,"end":527,"text":"50万元"}}],"basis":[{"name":"示例市促进中小企业专精特新发展若干措施","span":{"start":79,"end":98,"text":"示例市促进中小企业专精特新发展若干措施"}}],"warnings":[],"confidence":1.0},"drift":{"old_id":"jg-butie-2025","new_id":"jg-butie-2026","severity":"high","headline":"共 7 处变化：新增 1 处，收紧 3 处，删除 1 处，金额变化 1 处，时间变化 1 处","changes":[{"kind":"收紧","area":"条件","before":"营业收入 >= 3000万元","after":"营业收入 >= 5000万元","detail":"营业收入 由 3000万元 调整为 5000万元","severity":"high"},{"kind":"收紧","area":"条件","before":"设备投资额 >= 500万元","after":"设备投资额 >= 800万元","detail":"设备投资额 由 500万元 调整为 800万元","severity":"high"},{"kind":"收紧","area":"条件","before":"研发费用占营业收入比重 >= 2%","after":"研发费用占营业收入比重 >= 3%","detail":"研发费用占营业收入比重 由 2% 调整为 3%","severity":"high"},{"kind":"新增","area":"材料","before":"","after":"第三方机构出具的设备投资额专项审计报告","detail":"新增材料：第三方机构出具的设备投资额专项审计报告","severity":"medium"},{"kind":"金额变化","area":"金额","before":"500万元","after":"300万元","detail":"补贴上限由 500 万元调整为 300 万元","severity":"medium"},{"kind":"时间变化","area":"截止","before":"2025-11-30","after":"2026-12-15","detail":"申报截止由 2025-11-30 调整为 2026-12-15","severity":"low"},{"kind":"删除","area":"材料","before":"项目竣工验收报告","after":"","detail":"取消材料：项目竣工验收报告","severity":"low"}]},"bench":{"clean":{"engine":"rule","cases":[{"case":"jg-butie-2025","requirements":{"precision":1.0,"recall":1.0,"f1":1.0,"tp":5,"fp":0,"fn":0},"materials":{"precision":1.0,"recall":1.0,"f1":1.0,"tp":5,"fp":0,"fn":0},"deadlines":{"precision":1.0,"recall":1.0,"f1":1.0,"tp":1,"fp":0,"fn":0},"amounts":{"precision":1.0,"recall":1.0,"f1":1.0,"tp":1,"fp":0,"fn":0},"micro":{"precision":1.0,"recall":1.0,"f1":1.0},"traceable":1.0},{"case":"jg-butie-2026","requirements":{"precision":1.0,"recall":1.0,"f1":1.0,"tp":5,"fp":0,"fn":0},"materials":{"precision":1.0,"recall":1.0,"f1":1.0,"tp":5,"fp":0,"fn":0},"deadlines":{"precision":1.0,"recall":1.0,"f1":1.0,"tp":1,"fp":0,"fn":0},"amounts":{"precision":1.0,"recall":1.0,"f1":1.0,"tp":1,"fp":0,"fn":0},"micro":{"precision":1.0,"recall":1.0,"f1":1.0},"traceable":1.0},{"case":"zjtx-2026","requirements":{"precision":1.0,"recall":1.0,"f1":1.0,"tp":7,"fp":0,"fn":0},"materials":{"precision":1.0,"recall":1.0,"f1":1.0,"tp":6,"fp":0,"fn":0},"deadlines":{"precision":1.0,"recall":1.0,"f1":1.0,"tp":1,"fp":0,"fn":0},"amounts":{"precision":1.0,"recall":1.0,"f1":1.0,"tp":1,"fp":0,"fn":0},"micro":{"precision":1.0,"recall":1.0,"f1":1.0},"traceable":1.0}],"summary":{"n":3,"precision":1.0,"recall":1.0,"f1":1.0,"traceable":1.0}},"hard":{"engine":"rule","cases":[{"case":"hy-rd-2026","requirements":{"precision":0.833,"recall":1.0,"f1":0.909,"tp":5,"fp":1,"fn":0},"materials":{"precision":1.0,"recall":1.0,"f1":1.0,"tp":5,"fp":0,"fn":0},"deadlines":{"precision":0.5,"recall":1.0,"f1":0.667,"tp":1,"fp":1,"fn":0},"amounts":{"precision":1.0,"recall":1.0,"f1":1.0,"tp":1,"fp":0,"fn":0},"micro":{"precision":0.857,"recall":1.0,"f1":0.923},"traceable":1.0}],"summary":{"n":1,"precision":0.857,"recall":1.0,"f1":0.923,"traceable":1.0}}},"meta":{"tests":26,"repo":"https://github.com/xuhanyao/zhengce"}};
+
+const COLORS = {
+  "主体资格":"#8A6B45", "经营年限":"#B8892F", "规模门槛":"#C05F2C", "成长性":"#C97A33",
+  "研发投入":"#7C8F4E", "知识产权":"#C99A3E", "信用合规":"#8B8178"
+};
+const BG = {
+  "主体资格":"#F0E7DA", "经营年限":"#F6EBD2", "规模门槛":"#F8E4D8", "成长性":"#F7E7D8",
+  "研发投入":"#E9EEDD", "知识产权":"#F7EDD6", "信用合规":"#EDE8E2"
+};
+const esc = s => String(s == null ? "" : s)
+  .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+
+/* ---------- 指标条 ---------- */
+(function(){
+  const d = DATA.doc, b = DATA.bench;
+  const items = [
+    [String(d.requirements.length), "条门槛，全部可溯源"],
+    [b.clean.summary.f1.toFixed(2), "clean 组门槛 F1"],
+    [b.hard.summary.f1.toFixed(2), "hard 组门槛 F1"],
+    [String(DATA.meta.tests), "个单元测试"],
+    ["0", "第三方依赖"]
+  ];
+  document.getElementById("metrics").innerHTML = items
+    .map(([n,l]) => `<div class="metric"><b>${esc(n)}</b><small>${esc(l)}</small></div>`).join("");
+})();
+
+/* ---------- tabs ---------- */
+function activateTab(btn){
+  document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-selected", String(b === btn)));
+  document.querySelectorAll("section.panel").forEach(p => p.classList.toggle("active", p.id === btn.getAttribute("aria-controls")));
+}
+document.querySelectorAll("nav.tabs button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    activateTab(btn);
+    history.replaceState(null, "", "#" + btn.getAttribute("aria-controls").replace("p-", ""));
+    window.scrollTo({top: 0, behavior: "smooth"});
+  });
+});
+(function(){
+  const want = location.hash.replace("#", "");
+  const target = {extract:"tab-extract", drift:"tab-drift", bench:"tab-bench", cli:"tab-cli"}[want];
+  if (target) activateTab(document.getElementById(target));
+})();
+
+/* ---------- 原文标注 ---------- */
+const spans = [];
+function addSpans(list, kind, catOf){
+  (list || []).forEach((it, i) => {
+    if (!it.span) return;
+    spans.push({start: it.span.start, end: it.span.end, kind, idx: i, cat: catOf(it)});
+  });
+}
+(function(){
+  const d = DATA.doc;
+  addSpans(d.requirements, "req", it => it.category);
+  addSpans(d.materials, "mat", () => "材料");
+  addSpans(d.deadlines, "dead", () => "时限");
+  addSpans(d.amounts, "amt", () => "金额");
+  addSpans(d.basis, "basis", () => "依据");
+  addSpans(d.audiences, "aud", () => "主体");
+  // 长的优先，重叠的丢弃，避免嵌套导致切片错位
+  spans.sort((a,b) => (a.start - b.start) || (b.end - b.start) - (a.end - a.start));
+  const kept = [];
+  let last = -1;
+  for (const s of spans){
+    if (s.start >= last){ kept.push(s); last = s.end; }
+  }
+  spans.length = 0; spans.push(...kept);
+})();
+
+(function(){
+  const text = DATA.text;
+  let html = "", cur = 0;
+  for (const s of spans){
+    if (s.start < cur) continue;
+    html += esc(text.slice(cur, s.start));
+    const color = s.cat === "材料" ? "#7C8F4E" : s.cat === "时限" ? "#B8892F" : s.cat === "金额" ? "#C05F2C"
+      : s.cat === "依据" || s.cat === "主体" ? "#8A6B45" : (COLORS[s.cat] || "#8B8178");
+    html += `<mark class="mk" data-kind="${s.kind}" data-idx="${s.idx}" style="border-bottom-color:${color}">${esc(text.slice(s.start, s.end))}</mark>`;
+    cur = s.end;
+  }
+  html += esc(text.slice(cur));
+  document.getElementById("doc-text").innerHTML = html;
+})();
+
+/* ---------- 门槛卡片 + 筛选 ---------- */
+const reqs = DATA.doc.requirements;
+(function(){
+  const cats = ["全部", ...new Set(reqs.map(r => r.category))];
+  const box = document.getElementById("chips");
+  box.innerHTML = cats.map((c, i) =>
+    `<button class="chip" data-cat="${esc(c)}" aria-pressed="${i === 0}">${esc(c)}${c === "全部" ? " " + reqs.length : " " + reqs.filter(r => r.category === c).length}</button>`
+  ).join("");
+  box.addEventListener("click", e => {
+    const btn = e.target.closest(".chip"); if (!btn) return;
+    box.querySelectorAll(".chip").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+    const cat = btn.dataset.cat;
+    document.querySelectorAll("#reqs .req").forEach(el => {
+      el.style.display = (cat === "全部" || el.dataset.cat === cat) ? "" : "none";
+    });
+  });
+})();
+
+(function(){
+  const box = document.getElementById("reqs");
+  box.innerHTML = reqs.map((r, i) => {
+    const cat = r.category, color = COLORS[cat] || "#8A6B45", bg = BG[cat] || "#F1E7D9";
+    const q = r.threshold != null
+      ? `${r.metric ? esc(r.metric) + " " : ""}<em>${esc(r.op || ">=")} ${esc(r.threshold)}${esc(r.unit || "")}</em>`
+      : `<span style="color:var(--ink-2);font-size:14px">定性要求</span>`;
+    return `<div class="req" data-idx="${i}" data-cat="${esc(cat)}" style="--cat:${color};--catbg:${bg}">
+      <div class="req-top"><span class="badge">${esc(cat)}</span>
+        ${r.period ? `<span class="badge" style="--catbg:#EFE9DE;--cat:#6B5D50">${esc(r.period)}</span>` : ""}
+        <span style="font-size:11.5px;color:var(--ink-3)">原文第 ${r.span ? r.span.start : "?"} 字符起</span>
+      </div>
+      <div class="kv">${q}</div>
+      <p>${esc(r.text)}</p>
+    </div>`;
+  }).join("");
+})();
+
+/* ---------- 材料 / 节点 / 额度 / 元信息 ---------- */
+document.getElementById("materials").innerHTML = DATA.doc.materials
+  .map(m => `<li>${esc(m.name)}${m.copies ? ` <span style="color:var(--ink-3)">（${esc(m.copies)} 份）</span>` : ""}</li>`).join("");
+
+document.getElementById("facts").innerHTML =
+  DATA.doc.deadlines.map(d => `<div class="big">${esc(d.date)}</div><div style="font-size:12.5px;color:var(--ink-2)">${esc(d.kind)}　原文「${esc(d.raw)}」</div>`).join("")
+  + DATA.doc.amounts.map(a => `<div class="big" style="margin-top:8px">${esc(a.value)}${esc(a.unit)}</div><div style="font-size:12.5px;color:var(--ink-2)">${esc(a.kind)}${a.is_cap ? "，封顶金额" : ""}</div>`).join("");
+
+(function(){
+  const d = DATA.doc;
+  const rows = [["层级", d.level], ["地区", d.region], ["发文机关", d.issuer], ["发文字号", d.doc_number],
+                ["发布日期", d.publish_date], ["引擎", d.engine], ["置信度", (d.confidence * 100).toFixed(0) + "%"],
+                ["不可溯源条目", (d.warnings && d.warnings.length) ? d.warnings.join("；") : "0"]];
+  document.getElementById("meta").innerHTML = rows
+    .filter(([,v]) => v != null && v !== "")
+    .map(([k,v]) => `<span>${esc(k)}　<b>${esc(v)}</b></span>`).join("");
+})();
+
+/* ---------- 联动 ---------- */
+function highlightSpan(kind, idx){
+  document.querySelectorAll("mark.on").forEach(m => m.classList.remove("on"));
+  const m = document.querySelector(`mark[data-kind="${kind}"][data-idx="${idx}"]`);
+  if (!m) return;
+  m.classList.add("on");
+  m.scrollIntoView({block: "center", behavior: "smooth"});
+}
+function highlightCard(idx){
+  document.querySelectorAll(".req.on").forEach(c => c.classList.remove("on"));
+  const c = document.querySelector(`.req[data-idx="${idx}"]`);
+  if (!c) return;
+  c.classList.add("on");
+  c.scrollIntoView({block: "center", behavior: "smooth"});
+}
+document.getElementById("reqs").addEventListener("click", e => {
+  const card = e.target.closest(".req"); if (!card) return;
+  highlightSpan("req", Number(card.dataset.idx));
+});
+document.getElementById("doc-text").addEventListener("click", e => {
+  const m = e.target.closest("mark.mk"); if (!m) return;
+  if (m.dataset.kind === "req") highlightCard(Number(m.dataset.idx));
+  else highlightSpan(m.dataset.kind, Number(m.dataset.idx));
+});
+
+/* ---------- 漂移 ---------- */
+(function(){
+  const ch = DATA.drift.changes;
+  const count = k => ch.filter(c => c.kind === k || c.severity === k).length;
+  const high = ch.filter(c => c.severity === "high").length;
+  const mid = ch.filter(c => c.severity === "medium").length;
+  const low = ch.filter(c => c.severity === "low").length;
+  document.getElementById("drift-pills").innerHTML = [
+    [ch.length, "处变化", ""],
+    [high, "高风险（门槛收紧）", "high"],
+    [mid, "中风险", "mid"],
+    [low, "低风险", "low"]
+  ].map(([n,l,cls]) => `<div class="pill ${cls}"><b>${n}</b><small>${l}</small></div>`).join("");
+
+  document.getElementById("changes").innerHTML = ch.map(c => {
+    const tagMap = {"收紧":"门槛收紧","放宽":"门槛放宽","新增":"新增条款","删除":"取消条款","金额变化":"金额变化","时间变化":"时限变化"};
+    return `<div class="ch ${c.severity}">
+      <div class="tag">${esc(tagMap[c.kind] || c.kind)}<small>${esc(c.area)}</small></div>
+      <div class="before">${c.before ? esc(c.before) : "—"}</div>
+      <div class="arrow">→</div>
+      <div class="after">${c.after ? esc(c.after) : "—"}</div>
+    </div>`;
+  }).join("");
+
+  document.getElementById("drift-note").innerHTML =
+    `自动生成的一句话结论：<b>${esc(DATA.drift.headline)}</b>。` +
+    `加 <code>--fail-on-high</code> 后，只要出现高风险变化，命令退出码为 2，可以直接拦在申报材料发布流程里。`;
+})();
+
+/* ---------- 评测 ---------- */
+(function(){
+  const rows = [
+    ["clean 组 · 门槛", DATA.bench.clean.summary.f1, "#7C8F4E"],
+    ["clean 组 · 可溯源", DATA.bench.clean.summary.traceable, "#8A6B45"],
+    ["hard 组 · 门槛", DATA.bench.hard.summary.f1, "#C05F2C"],
+    ["hard 组 · 可溯源", DATA.bench.hard.summary.traceable, "#C99A3E"]
+  ];
+  document.getElementById("bars").innerHTML = rows.map(([label, val, color]) => `
+    <div class="bar-row">
+      <span>${esc(label)}</span>
+      <div class="track"><div class="fill" style="width:${(val * 100).toFixed(1)}%;background:${color}"></div></div>
+      <div class="values">${val.toFixed(3)}</div>
+    </div>`).join("");
+
+  const groups = [["clean", DATA.bench.clean], ["hard", DATA.bench.hard]];
+  document.getElementById("bench-body").innerHTML = groups.map(([name, rep]) => {
+    const s = rep.summary;
+    return `<tr><td>${esc(name)}</td><td class="num">${s.n}</td>
+      <td class="num">${s.precision.toFixed(3)}</td><td class="num">${s.recall.toFixed(3)}</td>
+      <td class="num">${s.f1.toFixed(3)}</td>
+      <td class="num">${(s.traceable * 100).toFixed(0)}%</td></tr>`;
+  }).join("");
+})();
+
+document.getElementById("repo-link").innerHTML =
+  `<a href="${esc(DATA.meta.repo)}" target="_blank" rel="noopener">${esc(DATA.meta.repo.replace("https://",""))}</a>`;
+</script>
+</body>
+</html>

@@ -48,6 +48,10 @@ CATEGORY_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("成长性", ("增长", "增速", "年均复合", "利润率")),
     ("信用合规", ("重大违法", "失信", "行政处罚", "经营异常", "黑名单", "安全生产", "环保")),
     ("行业限定", ("产业目录", "鼓励类", "限制类", "禁止类", "所属行业", "国民经济行业分类")),
+    # 年限类条款（"从事细分市场满2年""成立满3年"）常写在条件第一条，
+    # 但没有金额也没有百分比，早先被 has_number 过滤掉了
+    ("经营年限", ("从事特定细分市场", "从事细分市场", "经营年限", "存续年限",
+                  "成立满", "成立时间", "注册满", "经营满")),
     ("主体资格", ("注册", "登记", "法人资格", "成立", "落户", "纳税", "统计关系")),
 )
 
@@ -60,6 +64,8 @@ _PERIOD_RE = re.compile(
 _MONEY_RE = re.compile(r"([\d]+(?:\.\d+)?)\s*(亿元|万元|元)")
 _PERCENT_RE = re.compile(r"([\d]+(?:\.\d+)?)\s*%")
 _COUNT_RE = re.compile(r"([\d]+|[一二三四五六七八九十两]+)\s*(件|项|个|人|名|台|套)")
+# 年限门槛：「满2年」「3年以上」「连续经营5年」
+_YEAR_RE = re.compile(r"([\d]+(?:\.\d+)?|[一二三四五六七八九十两]+)\s*年(?:以上|及以上)?")
 _CN_NUM = {"一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5,
            "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
 
@@ -133,6 +139,8 @@ def _metric_of(seg: str, cat: str) -> Optional[str]:
         "知识产权": ("发明专利", "专利", "软件著作权", "知识产权", "商标", "标准"),
         "成长性": ("营业收入增速", "营收年均增速", "营收增速", "增速", "利润增长率"),
     }
+    if cat == "经营年限":
+        return "从事细分市场时间" if "细分市场" in seg else "成立年限"
     for name in table.get(cat, ()):
         if name in seg:
             return name
@@ -151,6 +159,13 @@ def _threshold(seg: str, cat: str) -> tuple[Optional[float], Optional[str]]:
             return val, "万元"
         if pm:
             return float(pm.group(1)), "%"
+        return None, None
+    if cat == "经营年限":
+        ym = _YEAR_RE.search(seg)
+        if ym:
+            raw = ym.group(1)
+            n = float(raw) if raw.replace(".", "").isdigit() else float(_CN_NUM.get(raw, 0) or 0)
+            return n, "年"
         return None, None
     cm = _COUNT_RE.search(seg)
     if cm:
@@ -197,7 +212,8 @@ def _reqs(text: str) -> list[Requirement]:
         cat = _classify(seg)
         if cat is None:
             continue
-        has_number = bool(_MONEY_RE.search(seg) or _PERCENT_RE.search(seg) or _COUNT_RE.search(seg))
+        has_number = bool(_MONEY_RE.search(seg) or _PERCENT_RE.search(seg)
+                          or _COUNT_RE.search(seg) or _YEAR_RE.search(seg))
         if cat not in ("主体资格", "信用合规") and not has_number:
             continue
         if has_number and not _find_gate_sentence(seg) and cat not in ("知识产权", "信用合规"):
