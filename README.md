@@ -5,6 +5,7 @@
 ![python](https://img.shields.io/badge/python-3.10%2B-7C8F4E)
 ![dependencies](https://img.shields.io/badge/dependencies-0-C05F2C)
 ![license](https://img.shields.io/badge/license-Apache--2.0-8A6B45)
+[![ci](https://github.com/xuhanyao/zhengce/actions/workflows/ci.yml/badge.svg)](https://github.com/xuhanyao/zhengce/actions/workflows/ci.yml)
 
 `zhengce` 读一份政策文件（`docx` / `txt` / `md` / `html`），输出结构化 JSON：**谁能申报、卡哪几条门槛、要交什么材料、什么时候截止、能拿多少钱**。
 
