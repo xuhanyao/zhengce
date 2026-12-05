@@ -1,0 +1,27 @@
+{
+  "case": "jg-butie-2025",
+  "note": "合成样例，非真实政策。",
+  "title": "示例市工业和信息化局关于组织申报2025年度工业企业技术改造扶持资金的通知",
+  "level": "市级",
+  "region": "示例市",
+  "requirements": [
+    {"category": "主体资格", "metric": null, "threshold": null, "unit": null},
+    {"category": "规模门槛", "metric": "营业收入", "threshold": 3000.0, "unit": "万元"},
+    {"category": "规模门槛", "metric": "设备投资额", "threshold": 500.0, "unit": "万元"},
+    {"category": "研发投入", "metric": "研发费用占营业收入比重", "threshold": 2.0, "unit": "%"},
+    {"category": "信用合规", "metric": null, "threshold": null, "unit": null}
+  ],
+  "materials": [
+    {"name": "技术改造扶持资金申请表"},
+    {"name": "项目备案文件复印件"},
+    {"name": "设备购置合同及发票复印件"},
+    {"name": "上年度财务审计报告"},
+    {"name": "项目竣工验收报告"}
+  ],
+  "deadlines": [
+    {"kind": "申报截止", "date": "2025-11-30"}
+  ],
+  "amounts": [
+    {"kind": "补贴", "value": 500.0}
+  ]
+}

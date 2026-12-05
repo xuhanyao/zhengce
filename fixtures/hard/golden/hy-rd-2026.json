@@ -1,0 +1,27 @@
+{
+  "case": "hy-rd-2026",
+  "note": "合成样例。刻意使用复合长句、①②③枚举、非标准截止表述，用于暴露规则引擎的边界。",
+  "title": "示例区科技创新局关于开展2026年度科技企业研发投入资助申报的通知",
+  "level": "区县级",
+  "region": "示例区",
+  "requirements": [
+    {"category": "研发投入", "metric": "研发费用", "threshold": 200.0, "unit": "万元"},
+    {"category": "研发投入", "metric": "研发费用占营业收入比重", "threshold": 5.0, "unit": "%"},
+    {"category": "研发投入", "metric": "研发人员占比", "threshold": 10.0, "unit": "%"},
+    {"category": "规模门槛", "metric": "营业收入", "threshold": 20000.0, "unit": "万元"},
+    {"category": "信用合规", "metric": null, "threshold": null, "unit": null}
+  ],
+  "materials": [
+    {"name": "研发投入资助申请书"},
+    {"name": "研发项目立项决议"},
+    {"name": "研发费用辅助账"},
+    {"name": "专项审计报告"},
+    {"name": "纳税证明"}
+  ],
+  "deadlines": [
+    {"kind": "申报截止", "date": "2026-12-28"}
+  ],
+  "amounts": [
+    {"kind": "资助", "value": 100.0}
+  ]
+}

@@ -1,0 +1,54 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: 零依赖自检（不允许引入第三方包）
+        run: |
+          python - <<'PY'
+          import pathlib, sys
+          allowed = {"json", "os", "re", "sys", "time", "socket", "zipfile", "argparse",
+                     "dataclasses", "typing", "difflib", "urllib", "xml", "tempfile", "unittest"}
+          bad = []
+          for p in pathlib.Path("zhengce").glob("*.py"):
+              for line in p.read_text(encoding="utf-8").splitlines():
+                  s = line.strip()
+                  if s.startswith("import ") and not s.startswith("import zhengce"):
+                      mod = s[7:].split()[0].split(".")[0]
+                      if mod not in allowed and mod not in {"zhengce"}:
+                          bad.append(f"{p}: {s}")
+          if bad:
+              print("\n".join(bad)); sys.exit(1)
+          print("no third-party imports")
+          PY
+
+      - name: 单元测试
+        run: python -m unittest discover -s tests -t . -v
+
+      - name: 评测集回归（规则基线 F1 不得低于 0.90）
+        run: python -m zhengce bench --engine rule --min-f1 0.90
+
+      - name: 命令行冒烟
+        run: |
+          python -m zhengce extract fixtures/zjtx-2026.txt --engine rule -q -o out.json
+          python -m zhengce extract fixtures/zjtx-2026.txt --engine rule --format md -o out.md
+          python -m zhengce drift fixtures/jg-butie-2025.txt fixtures/jg-butie-2026.txt --engine rule -o drift.md
+          python -m zhengce render out.json -o rendered.md
+          test -s out.json && test -s drift.md && test -s rendered.md
+          grep -q "5000" drift.md

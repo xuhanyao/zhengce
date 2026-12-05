@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zhengce"
+version = "0.1.0"
+description = "中文政策文本结构化引擎：把政策文件转成可溯源的申报条件数据"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [{ name = "zhengce contributors" }]
+keywords = ["policy", "chinese", "nlp", "llm", "sme", "structured-extraction", "govtech"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Text Processing :: Linguistic",
+]
+dependencies = []
+
+[project.scripts]
+zhengce = "zhengce.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/OWNER/zhengce"
+Issues = "https://github.com/OWNER/zhengce/issues"
+
+[tool.setuptools]
+packages = ["zhengce"]
