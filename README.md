@@ -115,7 +115,7 @@ python -m zhengce drift 旧版.docx 新版.docx --fail-on-high || echo "口径�
 零第三方依赖，标准库就够了。
 
 ```bash
-git clone https://github.com/OWNER/zhengce.git
+git clone https://github.com/xuhanyao/zhengce.git
 cd zhengce
 python -m zhengce bench --engine rule     # 不用装任何东西就能跑
 ```

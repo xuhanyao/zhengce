@@ -28,8 +28,8 @@ dependencies = []
 zhengce = "zhengce.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/OWNER/zhengce"
-Issues = "https://github.com/OWNER/zhengce/issues"
+Homepage = "https://github.com/xuhanyao/zhengce"
+Issues = "https://github.com/xuhanyao/zhengce/issues"
 
 [tool.setuptools]
 packages = ["zhengce"]
