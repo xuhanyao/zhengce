@@ -8,7 +8,7 @@
 ZHENGCE_PROVIDERS   逗号分隔的优先级，如 ``xai,nvidia,gemini,ollama``
 XAI_API_KEY         x.ai 的 key（首选通道）
 XAI_BASE_URL        默认 https://api.x.ai/v1
-XAI_MODEL           默认 grok-4.7-build-fast（500K 上下文，低延迟档）
+XAI_MODEL           默认 grok-4.7（500K 上下文，标准计费档）
 NVIDIA_API_KEY      build.nvidia.com 的 key
 NVIDIA_MODEL        默认 meta/llama-3.3-70b-instruct
 GEMINI_API_KEY      Google AI Studio 的 key
@@ -61,12 +61,12 @@ def _post_json(url: str, payload: dict[str, Any], headers: dict[str, str]) -> di
 def _xai(messages: list[dict[str, str]], temperature: float) -> LLMResult:
     """xAI Grok。OpenAI 兼容协议，直接走 /v1/chat/completions。
 
-    默认 grok-4.7-build-fast：低延迟档，500K 上下文，单份政策含附件也够用。
-    想省钱可改 XAI_MODEL=grok-4.3（1M 上下文，单价约为其四分之一）。
+    默认 grok-4.7：500K 上下文，标准计费（输入 $2 / 输出 $6 每百万 token）。
+    批量跑全量政策时想更便宜可切 XAI_MODEL=grok-4.3（1M 上下文，单价约四分之一）。
     """
     key = os.environ["XAI_API_KEY"]
     base = os.getenv("XAI_BASE_URL", "https://api.x.ai/v1").rstrip("/")
-    model = os.getenv("XAI_MODEL", "grok-4.7-build-fast")
+    model = os.getenv("XAI_MODEL", "grok-4.7")
     data = _post_json(
         f"{base}/chat/completions",
         {"model": model, "messages": messages, "temperature": temperature,

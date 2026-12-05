@@ -145,7 +145,7 @@ zhengce extract 政策.docx
 ```bash
 # xAI Grok（首选）
 export XAI_API_KEY=xai-xxx
-export XAI_MODEL=grok-4.7-build-fast
+export XAI_MODEL=grok-4.7
 
 # NVIDIA NIM（约 40 req/min，无每日 token 上限）
 export NVIDIA_API_KEY=nvapi-xxx
