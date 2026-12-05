@@ -8,6 +8,8 @@ dist/
 venv/
 env/
 .env
+.env.*
+.gh_token
 .idea/
 .vscode/
 .DS_Store

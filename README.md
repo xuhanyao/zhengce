@@ -143,16 +143,20 @@ zhengce extract 政策.docx
 配置任意一个通道即可：
 
 ```bash
+# xAI Grok（首选）
+export XAI_API_KEY=xai-xxx
+export XAI_MODEL=grok-4.7-build-fast
+
 # NVIDIA NIM（约 40 req/min，无每日 token 上限）
 export NVIDIA_API_KEY=nvapi-xxx
 
 # Google AI Studio
 export GEMINI_API_KEY=xxx
 
-# 任意 OpenAI 兼容服务（DeepSeek、硅基流动、火山方舟、通义）
+# 任意 OpenAI 兼容服务（硅基流动、火山方舟、通义等，需自己指定 BASE_URL）
 export OPENAI_API_KEY=xxx
-export OPENAI_BASE_URL=https://api.deepseek.com/v1
-export OPENAI_MODEL=deepseek-chat
+export OPENAI_BASE_URL=https://your-endpoint/v1
+export OPENAI_MODEL=your-model
 
 # 本地 ollama（会自动探测端口，没起服务就跳过，不会卡住）
 export OLLAMA_MODEL=qwen2.5:7b

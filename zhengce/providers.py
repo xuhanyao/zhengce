@@ -5,13 +5,16 @@
 
 环境变量
 --------
-ZHENGCE_PROVIDERS   逗号分隔的优先级，如 ``nvidia,gemini,ollama``
+ZHENGCE_PROVIDERS   逗号分隔的优先级，如 ``xai,nvidia,gemini,ollama``
+XAI_API_KEY         x.ai 的 key（首选通道）
+XAI_BASE_URL        默认 https://api.x.ai/v1
+XAI_MODEL           默认 grok-4.7-build-fast（500K 上下文，低延迟档）
 NVIDIA_API_KEY      build.nvidia.com 的 key
 NVIDIA_MODEL        默认 meta/llama-3.3-70b-instruct
 GEMINI_API_KEY      Google AI Studio 的 key
 GEMINI_MODEL        默认 gemini-2.0-flash
-OPENAI_API_KEY      任意 OpenAI 兼容服务的 key（DeepSeek、硅基流动、火山等）
-OPENAI_BASE_URL     默认 https://api.openai.com/v1
+OPENAI_API_KEY      任意 OpenAI 兼容服务的 key（硅基流动、火山方舟等）
+OPENAI_BASE_URL     默认 https://api.openai.com/v1，必须自己指定，否则会打到 OpenAI 官方
 OPENAI_MODEL        默认 gpt-4o-mini
 OLLAMA_HOST         默认 http://localhost:11434
 OLLAMA_MODEL        默认 qwen2.5:7b
@@ -28,8 +31,8 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any, Iterable, Optional
 
-DEFAULT_ORDER = ("nvidia", "gemini", "openai", "ollama")
-TIMEOUT = int(os.getenv("ZHENGCE_TIMEOUT", "90"))
+DEFAULT_ORDER = ("xai", "nvidia", "gemini", "openai", "ollama")
+TIMEOUT = int(os.getenv("ZHENGCE_TIMEOUT", "180"))
 MAX_RETRY = int(os.getenv("ZHENGCE_RETRY", "2"))
 
 
@@ -53,6 +56,24 @@ def _post_json(url: str, payload: dict[str, Any], headers: dict[str, str]) -> di
         req.add_header(k, v)
     with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
         return json.loads(resp.read().decode("utf-8"))
+
+
+def _xai(messages: list[dict[str, str]], temperature: float) -> LLMResult:
+    """xAI Grok。OpenAI 兼容协议，直接走 /v1/chat/completions。
+
+    默认 grok-4.7-build-fast：低延迟档，500K 上下文，单份政策含附件也够用。
+    想省钱可改 XAI_MODEL=grok-4.3（1M 上下文，单价约为其四分之一）。
+    """
+    key = os.environ["XAI_API_KEY"]
+    base = os.getenv("XAI_BASE_URL", "https://api.x.ai/v1").rstrip("/")
+    model = os.getenv("XAI_MODEL", "grok-4.7-build-fast")
+    data = _post_json(
+        f"{base}/chat/completions",
+        {"model": model, "messages": messages, "temperature": temperature,
+         "response_format": {"type": "json_object"}, "stream": False},
+        {"Authorization": f"Bearer {key}"},
+    )
+    return LLMResult(data["choices"][0]["message"]["content"], "xai", model)
 
 
 def _nvidia(messages: list[dict[str, str]], temperature: float) -> LLMResult:
@@ -106,8 +127,10 @@ def _ollama(messages: list[dict[str, str]], temperature: float) -> LLMResult:
     return LLMResult(data["message"]["content"], "ollama", model)
 
 
-_HANDLERS = {"nvidia": _nvidia, "gemini": _gemini, "openai": _openai_compat, "ollama": _ollama}
+_HANDLERS = {"xai": _xai, "nvidia": _nvidia, "gemini": _gemini,
+             "openai": _openai_compat, "ollama": _ollama}
 _REQUIRED_ENV = {
+    "xai": "XAI_API_KEY",
     "nvidia": "NVIDIA_API_KEY",
     "gemini": "GEMINI_API_KEY",
     "openai": "OPENAI_API_KEY",
@@ -157,8 +180,8 @@ def chat(messages: list[dict[str, str]], temperature: float = 0.0) -> LLMResult:
     providers = configured_providers()
     if not providers:
         raise NoProviderError(
-            "没有配置任何模型通道。设置 NVIDIA_API_KEY / GEMINI_API_KEY / OPENAI_API_KEY，"
-            "或启动本地 ollama；不配也能用 `--engine rule` 跑规则通道。"
+            "没有配置任何模型通道。设置 XAI_API_KEY（首选）/ NVIDIA_API_KEY / GEMINI_API_KEY "
+            "/ OPENAI_API_KEY，或启动本地 ollama；不配也能用 `--engine rule` 跑规则通道。"
         )
 
     errors: list[str] = []
