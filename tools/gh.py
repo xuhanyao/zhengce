@@ -92,6 +92,18 @@ def git_ok(*args: str) -> bool:
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True).returncode == 0
 
 
+def git_dirty() -> bool:
+    """工作区是否有改动。
+
+    不能看退出码：``git status --porcelain`` 有改动时也返回 0，
+    必须看输出是否为空。这个坑踩过一次（status 永远报"有改动"、
+    sync 在干净仓库上 commit 失败直接退出）。
+    """
+    res = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT,
+                         text=True, capture_output=True)
+    return bool(res.stdout.strip())
+
+
 def remote_url() -> str:
     res = subprocess.run(["git", "remote", "get-url", "origin"], cwd=ROOT,
                          text=True, capture_output=True)
@@ -167,7 +179,7 @@ def cmd_bootstrap(args: argparse.Namespace) -> int:
         git("commit", "-q", "-m", "chore: 初始化仓库", quiet=True)
         print("已创建首个 commit")
 
-    if git_ok("status", "--porcelain"):
+    if git_dirty():
         git("add", "-A", quiet=True)
         git("commit", "-q", "-m", args.message or "chore: 提交仓库内容", quiet=True)
         print("已提交待提交的改动")
@@ -247,7 +259,7 @@ def cmd_sync(args: argparse.Namespace) -> int:
     repo = m.group(2)
 
     git("add", "-A", quiet=True)
-    if git_ok("status", "--porcelain"):
+    if git_dirty():
         msg = args.message or "chore: 同步更新"
         git("commit", "-q", "-m", msg, quiet=True)
         print(f"已提交：{msg}")
@@ -261,7 +273,7 @@ def cmd_sync(args: argparse.Namespace) -> int:
 def cmd_status(_: argparse.Namespace) -> int:
     print("本地分支：", current_branch())
     print("远端地址：", remote_url() or "（未设置）")
-    print("工作区：", "有未提交改动" if git_ok("status", "--porcelain") else "干净")
+    print("工作区：", "有未提交改动" if git_dirty() else "干净")
     res = subprocess.run(["git", "log", "--oneline", "-5"], cwd=ROOT,
                          text=True, capture_output=True)
     print("最近提交：\n" + (res.stdout.strip() or "（无）"))
